@@ -1,0 +1,48 @@
+# Rust
+/target/
+**/*.rs.bk
+*.pdb
+*.ilk
+*.exp
+*.lib
+
+# Distribution artifacts
+/dist/
+
+# Local runtime data
+/data/
+/sessions/
+/server.log
+*.log
+
+# Local databases (keep resources/*.db!)
+/data/**/*.db
+*.sqlite
+*.sqlite3
+
+# Secrets / local environment
+.env
+.env.*
+secrets/
+*.pem
+*.key
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+.tmp*
+*.bak
+*.orig
+*.rej
+
+# Local content backup (copyrighted rulebook / scenarios, never commit)
+/content-backup/
+
+# Local-only git hooks (privacy guard, not shipped)
+/.githooks/

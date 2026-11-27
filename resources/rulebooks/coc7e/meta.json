@@ -1,0 +1,10 @@
+{
+  "title": "（未内置，请自行导入）",
+  "slug": "coc7e",
+  "source": "stripped",
+  "pages": 0,
+  "chars": 0,
+  "tables": 0,
+  "strippedAt": "2026-11-27",
+  "note": "本仓库不包含规则书正文；请自行构建 rulebook.db 放到该目录，表结构见本目录下的空库。"
+}

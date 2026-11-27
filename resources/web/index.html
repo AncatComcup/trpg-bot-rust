@@ -1,0 +1,1808 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>跑团主持人 · 控制面板</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #eef1f6;
+    --line: #dde2ea;
+    --line-strong: #c5cddb;
+    --text: #17202e;
+    --muted: #5a6578;
+    --accent: #3651d4;
+    --accent-weak: #e7ecfe;
+    --on-accent: #fff;
+    --danger: #c02a2a;
+    --danger-weak: #fdeaea;
+    --ok: #267a3c;
+    --ok-weak: #e6f5ea;
+    --warn: #9a5d00;
+    --warn-weak: #fdf2e0;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 2px rgb(16 24 40 / .05), 0 8px 24px rgb(16 24 40 / .06);
+    accent-color: var(--accent);
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101319;
+      --surface: #161a22;
+      --surface-2: #1d232e;
+      --line: #28303d;
+      --line-strong: #3a4557;
+      --text: #e9edf5;
+      --muted: #98a3b7;
+      --accent: #8ea6ff;
+      --accent-weak: #1c2643;
+      --on-accent: #0c111d;
+      --danger: #ff8787;
+      --danger-weak: #3a1d1d;
+      --ok: #63e6a0;
+      --ok-weak: #14301e;
+      --warn: #ffc078;
+      --warn-weak: #33260f;
+      --shadow: 0 1px 2px rgb(0 0 0 / .45), 0 12px 32px rgb(0 0 0 / .4);
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.6 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 { margin: 0; line-height: 1.35; font-weight: 650; letter-spacing: -.01em; }
+  h1 { font-size: 20px; }
+  h2 { font-size: 15px; }
+  h3 { font-size: 14px; }
+  h4 { font-size: 12.5px; }
+  p { margin: 0; }
+  code { font-family: var(--mono); font-size: .92em; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  .skip {
+    position: absolute; left: -9999px; top: 0; z-index: 100;
+    background: var(--surface); padding: 10px 14px; border-radius: 0 0 var(--radius-sm) 0;
+  }
+  .skip:focus { left: 0; }
+
+  /* ── 应用外壳 ── */
+  .app { display: grid; grid-template-columns: 250px 1fr; min-height: 100dvh; }
+
+  .sidebar {
+    position: sticky; top: 0; height: 100dvh;
+    display: flex; flex-direction: column; gap: 14px;
+    padding: 18px 14px;
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+  .brand .logo {
+    display: grid; place-items: center; width: 32px; height: 32px;
+    border-radius: 10px; background: var(--accent-weak); font-size: 17px;
+  }
+  .brand .t { display: grid; line-height: 1.25; }
+  .brand .t strong { font-size: 13.5px; font-weight: 650; }
+  .brand .t span { font-size: 11px; color: var(--muted); }
+
+  .nav { display: grid; gap: 2px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: var(--radius-sm);
+    color: var(--muted); text-decoration: none; font-size: 13px;
+    border: 1px solid transparent; background: none; cursor: pointer;
+    font-family: inherit; text-align: left; width: 100%;
+  }
+  .nav-item:hover { background: var(--surface-2); color: var(--text); }
+  .nav-item[aria-current="page"] {
+    background: var(--accent-weak); color: var(--accent); font-weight: 600;
+    border-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+  .nav-item .ico { width: 18px; text-align: center; font-size: 14px; }
+  .nav-item .count {
+    margin-left: auto; flex: none; font-size: 11px; color: var(--muted);
+    background: var(--surface-2); border-radius: 999px; padding: 0 7px;
+  }
+  .nav-sep { height: 1px; background: var(--line); margin: 8px 6px; }
+
+  .side-foot { margin-top: auto; display: grid; gap: 7px; padding: 0 6px; font-size: 11.5px; color: var(--muted); }
+  .side-foot .path {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left;
+  }
+  .kbd {
+    display: inline-flex; align-items: center; gap: 4px;
+    border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px;
+    font-size: 11px; color: var(--muted); background: var(--surface-2);
+  }
+
+  /* ── 主区 ── */
+  main { min-width: 0; padding: 22px 26px 80px; }
+  .page-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+  .page-head .titles { min-width: 0; }
+  .page-head .sub { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+  .page-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .grid { display: grid; gap: 12px; }
+  .grid.kpi { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+  }
+  .card > h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .muted { color: var(--muted); }
+  .right { margin-left: auto; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .small { font-size: 12px; }
+  .spacer { flex: 1; }
+
+  .kpi-card { display: grid; gap: 4px; }
+  .kpi-card .label { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .kpi-card .value { font-size: 28px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: 999px; font-size: 11.5px;
+    background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); white-space: nowrap;
+  }
+  .badge.ok { background: var(--ok-weak); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 32%, var(--line)); }
+  .badge.warn { background: var(--warn-weak); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 32%, var(--line)); }
+  .badge.danger { background: var(--danger-weak); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 32%, var(--line)); }
+  .badge.accent { background: var(--accent-weak); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 32%, var(--line)); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px; font-weight: 550;
+    padding: 7px 13px; border-radius: var(--radius-sm);
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--text);
+    cursor: pointer; text-decoration: none; white-space: nowrap;
+    transition: background-color .14s, border-color .14s, color .14s;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, black); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: var(--surface-2); color: var(--text); }
+  .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
+  .btn.danger:hover { background: var(--danger-weak); }
+  .btn.sm { padding: 4px 9px; font-size: 11.5px; }
+  .item .btn { flex: none; }
+  .page-actions .btn { flex: none; }
+
+  input[type="text"], input[type="search"], input[type="password"], textarea, select {
+    width: 100%; font: inherit; font-size: 13px; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm); padding: 8px 10px;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  textarea { min-height: 180px; resize: vertical; font-family: var(--mono); font-size: 12.5px; }
+  label.field { display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
+  label.field .hint { font-size: 11.5px; line-height: 1.55; }
+
+  /* ── 主从分栏 ── */
+  .split { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .pane { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .pane-head { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  .pane-head > input { flex: 1 1 auto; width: auto; min-width: 0; }
+  .pane-head > h3, .pane-head > span { flex: none; white-space: nowrap; }
+  .pane-head .right { margin-left: auto; }
+  .pane-body { padding: 8px; }
+  .detail {
+    position: sticky; top: 16px; max-height: calc(100dvh - 44px);
+    overflow: auto; padding: 18px 20px;
+  }
+  .detail .detail-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .detail .detail-head h2 { font-size: 17px; overflow-wrap: anywhere; }
+  .detail .detail-head .btn { flex: none; }
+
+  .list { display: grid; gap: 2px; }
+  .item {
+    display: grid; gap: 3px; padding: 9px 10px; border-radius: var(--radius-sm); min-width: 0;
+    cursor: pointer; border: 1px solid transparent; text-align: left; background: none;
+    font: inherit; color: inherit; width: 100%;
+  }
+  .item:hover { background: var(--surface-2); }
+  .item[aria-selected="true"] {
+    background: var(--accent-weak);
+    border-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .item .title { font-weight: 550; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 11.5px; color: var(--muted); }
+
+  .empty {
+    display: grid; gap: 8px; place-items: start; padding: 26px 18px;
+    border: 1px dashed var(--line-strong); border-radius: var(--radius);
+    color: var(--muted); font-size: 13px;
+  }
+
+  /* ── 场景 ── */
+  .scene { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .scene:last-child { border-bottom: none; }
+  .scene .head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .scene .t { font-weight: 550; }
+  .scene .branches { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  details > summary {
+    list-style: none; cursor: pointer; color: var(--muted);
+    font-size: 12px; display: inline-flex; align-items: center; gap: 6px; margin-top: 5px;
+  }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: "▸"; transition: rotate .15s; }
+  details[open] > summary::before { rotate: 90deg; }
+  details .body {
+    margin-top: 8px; padding: 12px; border-radius: var(--radius-sm);
+    background: var(--surface-2); border: 1px solid var(--line);
+    white-space: pre-wrap; word-break: break-word; font-size: 13px;
+    max-height: 50dvh; overflow: auto;
+  }
+
+  /* ── 通道卡 ── */
+  .chan-card { display: grid; gap: 12px; }
+  .chan-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .chan-head h3 { font-size: 14.5px; min-width: 0; }
+  .chan-head .switch { flex: none; }
+  .chan-form { display: grid; gap: 10px; }
+  .chan-form .two { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text); }
+  .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+  /* ── 开关 ── */
+  .switch { display: inline-flex; align-items: center; cursor: pointer; }
+  .switch input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .switch .track {
+    display: inline-flex; align-items: center; width: 40px; height: 23px;
+    border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-strong);
+    transition: background-color .16s;
+  }
+  .switch .track::after {
+    content: ""; width: 17px; height: 17px; border-radius: 50%;
+    background: var(--muted); margin-left: 2px; transition: translate .16s, background-color .16s;
+  }
+  .switch input:checked + .track { background: var(--ok); border-color: color-mix(in srgb, var(--ok) 60%, var(--line)); }
+  .switch input:checked + .track::after { translate: 17px 0; background: #fff; }
+  .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .switch input:disabled + .track { opacity: .5; cursor: wait; }
+
+  /* ── 设置 ── */
+  .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 18px; width: 100%; max-width: none; align-items: start; }
+  .settings > .card { min-width: 0; }
+  .settings > .card.provider-wide { grid-column: 1 / -1; }
+  @media (max-width: 1100px) { .settings { grid-template-columns: 1fr; } }
+  .settings .card { padding: 18px 20px; }
+  .save-bar {
+    position: sticky; bottom: 12px; display: flex; gap: 8px; align-items: center;
+    padding: 12px 14px; border-radius: var(--radius);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px); border: 1px solid var(--line); box-shadow: var(--shadow);
+  }
+
+  /* ── 对话框 ── */
+  dialog {
+    margin: auto; padding: 0; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--surface); color: var(--text); box-shadow: 0 24px 64px rgb(0 0 0 / .38);
+    width: min(520px, calc(100vw - 32px));
+  }
+  dialog::backdrop { background: rgb(8 12 20 / .55); backdrop-filter: blur(2px); }
+  dialog:modal { overscroll-behavior: contain; }
+  dialog .dlg-head { padding: 16px 20px 0; display: flex; align-items: center; gap: 10px; }
+  dialog .dlg-body { padding: 12px 20px; display: grid; gap: 10px; }
+  dialog .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 6px 20px 18px; }
+  dialog.dlg-wide { width: min(720px, calc(100vw - 32px)); }
+
+  /* ── 命令面板 ── */
+  #palette { width: min(560px, calc(100vw - 32px)); }
+  #palette .dlg-body { padding: 10px 12px 12px; gap: 8px; }
+  #palette input[type="search"] { font-size: 14px; padding: 10px 12px; }
+  #palette .results { display: grid; gap: 2px; max-height: 50dvh; overflow: auto; }
+  #palette .cmd {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    border-radius: var(--radius-sm); cursor: pointer; border: 1px solid transparent;
+    background: none; font: inherit; color: inherit; text-align: left; width: 100%;
+  }
+  #palette .cmd.is-active { background: var(--accent-weak); border-color: color-mix(in srgb, var(--accent) 22%, transparent); }
+  #palette .cmd > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #palette .cmd .hint { margin-left: auto; flex: none; white-space: nowrap; font-size: 11px; color: var(--muted); }
+
+  /* ── toast ── */
+  #toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 8px; justify-items: end; z-index: 60; }
+  .toast {
+    display: flex; align-items: flex-start; gap: 10px; max-width: min(420px, calc(100vw - 36px));
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--text);
+    box-shadow: var(--shadow); font-size: 12.5px;
+  }
+  .toast.error { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); color: var(--danger); }
+  .toast > span { min-width: 0; overflow-wrap: anywhere; }
+  .toast .close { all: unset; flex: none; cursor: pointer; color: var(--muted); padding: 0 2px; border-radius: 4px; }
+  .toast .close:hover { background: var(--surface-2); color: var(--text); }
+
+  .visually-hidden {
+    position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+
+  /* ── 响应式：侧边栏变成顶部条 ── */
+  @media (max-width: 920px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar {
+      position: static; height: auto; flex-direction: row; align-items: center;
+      gap: 10px; padding: 10px 14px; border-right: none; border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+    }
+    .brand .t { display: none; }
+    .nav { display: flex; gap: 2px; }
+    .nav-item { width: auto; white-space: nowrap; padding: 7px 10px; }
+    .nav-item .count { display: none; }
+    .side-foot, .nav-sep { display: none; }
+    main { padding: 16px 14px 72px; }
+    .split { grid-template-columns: 1fr; }
+    .detail { position: static; max-height: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; }
+  }
+  @media (forced-colors: active) {
+    .card, .pane, .btn, .badge, dialog, .toast { border: 1px solid CanvasText; }
+    .nav-item[aria-current="page"] { outline: 2px solid Highlight; }
+  }
+
+  .prov-card { container-type: inline-size; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 10px; padding: 16px; margin-top: 14px; }
+  .prov-card > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; padding: 6px 2px; font-weight: 600; list-style-position: inside; }
+  .prov-card > summary:hover { color: inherit; }
+  .prov-card[open] > summary { margin-bottom: 10px; }
+  .prov-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+  @container (width >= 760px) { .prov-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @container (width < 480px) { .prov-fields { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field > span { font-size: 12px; opacity: .72; }
+  .field input, .field select { min-height: 42px; width: 100%; font: inherit; padding: 9px 10px; box-sizing: border-box; }
+.field > input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; flex: 0 0 auto; padding: 0; margin: 0; }
+  .models-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: 20px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+  .model-head { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(130px, 1fr) minmax(130px, 1fr) 64px; gap: 12px; padding: 8px 0 4px; font-size: 12px; opacity: .62; }
+  .model-row { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(130px, 1fr) minmax(130px, 1fr) 64px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
+  .model-row .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .model-row .btn { min-height: 40px; }
+  #providers-state[data-tone="warn"] { color: #b26a00; }
+  #providers-state[data-tone="error"] { color: #b3261e; }
+  #providers-state[data-tone="ok"] { color: #1a7f37; }
+  [aria-invalid="true"] { outline: 2px solid #b3261e; outline-offset: 1px; }
+  #active-form { display: grid; gap: 6px; }
+  .active-card { container-type: inline-size; }
+  .active-grid { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: stretch; }
+  @container (width >= 620px) {
+    .active-grid { grid-template-columns: minmax(170px, 1fr) minmax(220px, 1.5fr) auto; align-items: end; }
+  }
+  .active-grid .btn { min-height: 42px; }
+  #active-state[data-tone="warn"] { color: #b26a00; }
+  #active-state[data-tone="error"] { color: #b3261e; }
+  #active-state[data-tone="ok"] { color: #1a7f37; }
+  @container (width < 760px) {
+    .model-head { display: none; }
+    .model-row { grid-template-columns: 1fr; align-items: stretch; }
+    .model-row .field > span { position: static; width: auto; height: auto; clip-path: none; }
+  }
+  #provider-confirm h1 { font-size: 1.1rem; margin: 0 0 8px; }</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🎭</span>
+      <span class="t"><strong>跑团主持台</strong><span>TRPG Control</span></span>
+    </div>
+
+    <nav class="nav" aria-label="主导航">
+      <a class="nav-item" href="#/overview" data-route="overview"><span class="ico" aria-hidden="true">▦</span><span>概览</span><span class="count" id="cnt-scenarios"></span></a>
+      <a class="nav-item" href="#/scenarios" data-route="scenarios"><span class="ico" aria-hidden="true">📖</span><span>剧本</span><span class="count" id="cnt-scenes"></span></a>
+      <a class="nav-item" href="#/campaigns" data-route="campaigns"><span class="ico" aria-hidden="true">💾</span><span>存档</span><span class="count" id="cnt-campaigns"></span></a>
+      <a class="nav-item" href="#/sessions" data-route="sessions"><span class="ico" aria-hidden="true">💬</span><span>对话</span></a>
+      <a class="nav-item" href="#/channels" data-route="channels"><span class="ico" aria-hidden="true">🔌</span><span>通道</span><span class="count" id="cnt-channels"></span></a>
+      <a class="nav-item" href="#/settings" data-route="settings"><span class="ico" aria-hidden="true">⚙️</span><span>设置</span></a>
+    </nav>
+
+    <div class="nav-sep"></div>
+    <button class="nav-item" type="button" id="btn-import"><span class="ico" aria-hidden="true">＋</span><span>导入剧本</span></button>
+
+    <div class="side-foot">
+      <div id="side-model" class="muted">模型：检测中…</div>
+      <div class="path" id="side-dir" title="数据目录">—</div>
+      <div><span class="kbd">Ctrl K</span> 命令 / <span class="kbd">/</span> 搜索</div>
+    </div>
+  </aside>
+
+  <main id="main" tabindex="-1">
+    <header class="page-head">
+      <div class="titles">
+        <h1 id="page-title">概览</h1>
+        <p class="sub" id="page-sub"></p>
+      </div>
+      <div class="page-actions" id="page-actions"></div>
+    </header>
+
+    <!-- 概览 -->
+    <section id="page-overview" aria-labelledby="page-title">
+      <div class="grid kpi" id="kpi"></div>
+      <div class="grid two" style="margin-top:14px">
+        <div class="card">
+          <h3>最近存档</h3>
+          <div id="recent" class="muted">加载中…</div>
+        </div>
+        <div class="card">
+          <h3>常用操作</h3>
+          <div class="grid" style="gap:8px">
+            <button class="btn" type="button" data-cmd="import">📥 导入剧本并分幕</button>
+            <button class="btn" type="button" data-cmd="channels">🔌 检查通道状态</button>
+            <button class="btn" type="button" data-cmd="palette">⌘ 打开命令面板</button>
+          </div>
+          <p class="muted small" style="margin-top:10px">提示：剧本导入后会自动分幕并连边，面板里可直接查看每节内容与分支。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 剧本：主从 -->
+    <section id="page-scenarios" hidden>
+      <div class="split">
+        <div class="pane">
+          <div class="pane-head">
+            <input type="search" id="scenario-filter" placeholder="筛选剧本…" aria-label="筛选剧本" autocomplete="off" />
+            <span class="muted small" id="scenario-count"></span>
+          </div>
+          <div class="pane-body"><div class="list" id="scenario-list" aria-label="剧本列表"></div></div>
+        </div>
+        <div class="pane detail" id="scenario-detail">
+          <div class="empty">选择左侧剧本查看分幕结构</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 存档 -->
+    <section id="page-campaigns" hidden>
+      <div class="split">
+        <div class="pane">
+          <div class="pane-head">
+            <input type="search" id="campaign-filter" placeholder="筛选存档…" aria-label="筛选存档" autocomplete="off" />
+            <span class="muted small" id="campaign-count"></span>
+          </div>
+          <div class="pane-body"><div class="list" id="campaign-list" aria-label="存档列表"></div></div>
+        </div>
+        <div class="pane detail" id="campaign-detail">
+          <div class="empty">选择左侧存档查看详情</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 对话 -->
+    <section id="page-sessions" hidden>
+      <div class="split">
+        <div class="pane">
+          <div class="pane-head"><h3>会话</h3><span class="muted small right" id="sess-hint">每回合落库</span></div>
+          <div class="pane-body"><div class="list" id="session-list" aria-label="会话列表"></div></div>
+        </div>
+        <div class="pane detail" id="session-detail">
+          <div class="empty">选择左侧会话查看回合与轨迹</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 通道 -->
+    <section id="page-channels" hidden>
+      <div class="grid two" id="channel-grid"></div>
+    </section>
+
+    <!-- 设置 -->
+    <section id="page-settings" hidden>
+      <div class="settings">
+        <div class="card">
+          <h3>模型连接</h3>
+          <div class="chan-form" style="margin-top:10px">
+            <label class="field">API 地址（baseURL）
+              <input type="text" id="cfg-baseurl" placeholder="https://api.example.com/v1" spellcheck="false" />
+            </label>
+            <label class="field">模型名
+              <input type="text" id="cfg-model" placeholder="deepseek/deepseek-v4.1-flash" spellcheck="false" />
+            </label>
+            <label class="field">API Key 环境变量名
+              <input type="text" id="cfg-apikeyenv" placeholder="NEWAPI_API_KEY" spellcheck="false" />
+              <span class="hint">Key 只从环境变量读取，不写入数据库。当前状态：<span id="cfg-key-state" class="muted">—</span></span>
+            </label>
+          </div>
+          <div class="row" style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn primary" type="button" id="cfg-save">保存</button>
+            <button class="btn" type="button" id="cfg-test">测试连接</button>
+            <span class="muted small" id="cfg-state"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>数据</h3>
+          <p class="muted small">剧本库、存档、对话历史、模型与通道配置都在数据目录的 SQLite 里。</p>
+          <p class="small" style="margin-top:8px"><code id="cfg-datadir">—</code></p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 导入剧本 -->
+<dialog id="import-dialog" class="dlg-wide" aria-labelledby="import-title">
+  <div id="import-form">
+    <div class="dlg-head"><h2 id="import-title">导入剧本</h2></div>
+    <div class="dlg-body">
+      <label class="field">剧本标题
+        <input type="text" id="import-title-input" placeholder="例如：黑水溪 Blackwater Creek" />
+      </label>
+      <label class="field">选择 .md 文件
+        <input type="file" id="import-file" accept=".md,.txt,text/markdown,text/plain" />
+      </label>
+      <label class="field">或粘贴 Markdown
+        <textarea id="import-text" placeholder="# 剧本标题&#10;&#10;## 第一幕&#10;&#10;正文…"></textarea>
+      </label>
+      <label class="field" style="flex-direction:row;align-items:center;gap:8px">
+        <input type="checkbox" id="import-whole" />
+        <span>整本阅读后分节（全文一次给模型，适合百万上下文；更慢、更贵）</span>
+      </label>
+      <p class="muted small">同名剧本会被覆盖。导入后可选自动分幕（约需数分钟，走 AI）。</p>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn" type="button" id="import-cancel">取消</button>
+      <button class="btn" type="button" id="import-only">仅导入</button>
+      <button class="btn primary" type="button" id="import-ai">导入并 AI 分幕</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- 确认 -->
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="dlg-head"><h2 id="confirm-title">确认操作</h2></div>
+  <div class="dlg-body"><p id="confirm-message"></p></div>
+  <div class="dlg-actions">
+    <button class="btn" type="button" id="confirm-cancel" autofocus>取消</button>
+    <button class="btn danger" type="button" id="confirm-ok">确定</button>
+  </div>
+</dialog>
+
+<!-- 命令面板 -->
+<dialog id="palette" aria-label="命令面板">
+  <div class="dlg-body">
+    <input type="search" id="palette-input" placeholder="输入命令或剧本名…" aria-label="搜索命令" autocomplete="off" />
+    <div class="results" id="palette-results" aria-label="命令列表"></div>
+  </div>
+</dialog>
+
+<div id="toasts" role="region" aria-label="通知"></div>
+<div id="live-notify" class="visually-hidden" aria-live="polite"></div>
+
+<script>
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+const toolSummary = (name, raw) => {
+  const labels = {
+    trpg_begin: '开局', trpg_roll: '掷骰', trpg_scene: '场景', trpg_state: '状态',
+    trpg_rule: '规则', trpg_lookup: '查表', trpg_table: '随机表', trpg_weapon: '武器',
+    trpg_spell: '法术', trpg_initiative: '先攻', trpg_chase: '追逐', trpg_handout: '材料',
+  };
+  let args = {};
+  try { args = JSON.parse(raw || '{}') || {}; } catch {
+    return (labels[name] || name || '工具') + (raw ? ' ' + String(raw).slice(0, 80) : '');
+  }
+  const bits = [];
+  if (args.op) bits.push(String(args.op));
+  if (args.scene) bits.push('场景 ' + args.scene);
+  if (args.query) bits.push('“' + String(args.query).slice(0, 30) + '”');
+  if (args.expression) bits.push(String(args.expression));
+  if (args.character) bits.push(String(args.character));
+  if (args.scenario) bits.push(String(args.scenario).slice(0, 20));
+  if (args.campaign) bits.push(String(args.campaign).slice(0, 20));
+  if (args.table) bits.push(String(args.table));
+  if (!bits.length) {
+    for (const key of Object.keys(args).slice(0, 3)) bits.push(key + '=' + String(args[key]).slice(0, 30));
+  }
+  return (labels[name] || name || '工具') + (bits.length ? ' ' + bits.join(' · ') : '');
+};
+
+const state = {
+  token: new URLSearchParams(location.search).get('token') || '',
+  overview: null,
+  scenarios: [],
+  campaigns: [],
+  sessions: [],
+  channels: [],
+  config: null,
+  scenario: null,
+  campaign: null,
+  session: null,
+  sessionView: 'turns',
+  proxy: '',
+};
+
+async function api(path, { method = 'GET', body } = {}) {
+  const url = new URL(path, location.origin);
+  if (state.token) url.searchParams.set('token', state.token);
+  const response = await fetch(url, {
+    method,
+    headers: body === undefined ? {} : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'HTTP ' + response.status);
+  return data;
+}
+
+// ── 通知 ──
+function announce(message) {
+  const live = $('#live-notify');
+  if (live) live.textContent = message;
+  if ('ariaNotify' in HTMLElement.prototype) {
+    try { document.body.ariaNotify(message, { priority: 'normal' }); } catch { /* 忽略 */ }
+  }
+}
+
+function toast(message, ms = 2600) {
+  const region = $('#toasts');
+  if (!region) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.setAttribute('popover', 'manual');
+  el.setAttribute('role', 'status');
+  const text = document.createElement('span');
+  text.textContent = message;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'close';
+  close.setAttribute('aria-label', '关闭通知');
+  close.textContent = '✕';
+  el.append(text, close);
+  region.append(el);
+  el.style.bottom = (18 + (region.querySelectorAll('.toast').length - 1) * 52) + 'px';
+  const hide = () => {
+    if (el.contains(document.activeElement)) { setTimeout(hide, 1500); return; }
+    if (el.matches(':popover-open')) el.hidePopover();
+    el.remove();
+  };
+  close.addEventListener('click', hide);
+  if (typeof el.showPopover === 'function') el.showPopover();
+  announce(message);
+  if (ms > 0) setTimeout(hide, ms);
+}
+
+function confirmDialog({ title = '确认操作', message = '', confirmLabel = '确定', danger = true } = {}) {
+  const dialog = $('#confirm-dialog');
+  $('#confirm-title').textContent = title;
+  $('#confirm-message').textContent = message;
+  const ok = $('#confirm-ok');
+  ok.textContent = confirmLabel;
+  ok.classList.toggle('danger', danger);
+  ok.classList.toggle('primary', !danger);
+  return new Promise((resolve) => {
+    const finish = (confirmed) => {
+      dialog.removeEventListener('close', onClose);
+      dialog.close();
+      dialog.returnValue = '';
+      resolve(confirmed);
+    };
+    const onClose = () => {
+      dialog.removeEventListener('close', onClose);
+      const confirmed = dialog.returnValue === 'confirm';
+      dialog.returnValue = '';
+      resolve(confirmed);
+    };
+    $('#confirm-ok').onclick = () => finish(true);
+    $('#confirm-cancel').onclick = () => finish(false);
+    dialog.addEventListener('close', onClose);
+    dialog.showModal();
+  });
+}
+
+// ── 路由 ──
+const ROUTES = {
+  overview: { title: '概览', sub: '运行状态、数据规模与常用入口' },
+  scenarios: { title: '剧本', sub: '分幕结构、角色标签与跳转关系' },
+  campaigns: { title: '存档', sub: '进行中与已完结的战役' },
+  sessions: { title: '对话', sub: '每回合记录与完整轨迹' },
+  channels: { title: '通道', sub: 'Telegram / QQ 连接与代理' },
+  settings: { title: '设置', sub: '模型连接与数据位置' },
+};
+
+function parseHash() {
+  const raw = location.hash.replace(/^#\/?/, '');
+  const [page, ...rest] = raw.split('/');
+  return { page: ROUTES[page] ? page : 'overview', selection: decodeURIComponent(rest.join('/') || '') };
+}
+
+function go(page, selection) {
+  location.hash = '#/' + page + (selection ? '/' + encodeURIComponent(selection) : '');
+}
+
+async function route() {
+  const { page, selection } = parseHash();
+  for (const item of $$('.nav-item[data-route]')) {
+    if (item.dataset.route === page) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  }
+  for (const section of $$('main > section')) section.hidden = section.id !== 'page-' + page;
+  $('#page-title').textContent = ROUTES[page].title;
+  $('#page-sub').textContent = ROUTES[page].sub;
+  renderPageActions(page);
+  try {
+    if (page !== 'overview') await loadOverview();
+    if (page === 'overview') await loadOverview();
+    if (page === 'scenarios') await loadScenarios(selection);
+    if (page === 'campaigns') await loadCampaigns(selection);
+    if (page === 'sessions') await loadSessions(selection);
+    if (page === 'channels') await loadChannels();
+    if (page === 'settings') await loadSettings();
+  } catch (error) {
+    toast('加载失败：' + error.message, 5000);
+  }
+}
+
+function renderPageActions(page) {
+  const host = $('#page-actions');
+  const buttons = {
+    scenarios: '<button class="btn primary" type="button" data-cmd="import">导入剧本</button>',
+    campaigns: '<button class="btn" type="button" data-cmd="refresh">刷新</button>',
+    sessions: '<button class="btn" type="button" data-cmd="refresh">刷新</button>',
+    channels: '<button class="btn" type="button" data-cmd="refresh">刷新</button>',
+    settings: '<button class="btn" type="button" data-cmd="refresh">刷新</button>',
+  };
+  host.innerHTML = buttons[page] || '';
+}
+
+// ── 概览 ──
+async function loadOverview() {
+  const data = await api('/api/overview');
+  state.overview = data;
+  const model = data.model;
+  const modelText = model ? model.model : (data.modelPending ? '缺 Key：' + (data.modelKeyEnv || '环境变量') : '未配置');
+  $('#kpi').innerHTML = [
+    ['📖 剧本', data.counts.scenarios],
+    ['🎬 情节节点', data.counts.scenes],
+    ['💾 存档', data.counts.campaigns],
+    ['🤖 ' + modelText, model ? '可用' : '不可用'],
+  ].map(([label, value]) => '<div class="card kpi-card"><div class="label">' + esc(label) + '</div><div class="value">' + esc(String(value)) + '</div></div>').join('');
+  $('#recent').innerHTML = data.campaigns.length === 0
+    ? '<div class="empty">还没有存档。在群里 @ 机器人开局，或先导入一本剧本。</div>'
+    : '<div class="list">' + data.campaigns.slice(0, 6).map((item) =>
+      '<button class="item" type="button" data-open-campaign="' + esc(item.id) + '"><span class="title">' + esc(item.title) + '</span><span class="meta">' +
+      '<span class="badge ' + (item.status === 'finished' ? 'ok' : 'accent') + '">' + (item.status === 'finished' ? '✓ 已完结' : '▶ 进行中') + '</span>' +
+      '<span>' + (item.sceneIndex + 1) + '/' + item.sceneCount + ' 节</span></span></button>').join('') + '</div>';
+  $('#side-model').textContent = '模型：' + modelText;
+  $('#side-dir').textContent = data.dataDir;
+  $('#side-dir').title = data.dataDir;
+  $('#cnt-scenarios').textContent = data.counts.scenarios;
+  $('#cnt-scenes').textContent = data.counts.scenes;
+  $('#cnt-campaigns').textContent = data.counts.campaigns;
+  $('#cfg-datadir').textContent = data.dataDir;
+}
+
+// ── 剧本 ──
+async function loadScenarios(selection = '') {
+  const { scenarios } = await api('/api/scenarios');
+  state.scenarios = scenarios;
+  renderScenarioList();
+  const target = selection || state.scenario?.slug || scenarios[0]?.slug || '';
+  if (target) await openScenario(target);
+}
+
+function renderScenarioList() {
+  const filter = ($('#scenario-filter').value || '').trim().toLowerCase();
+  const all = state.scenarios;
+  const rows = filter === '' ? all : all.filter((item) => item.title.toLowerCase().includes(filter));
+  $('#scenario-count').textContent = filter === '' ? all.length + ' 本' : rows.length + ' / ' + all.length;
+  const host = $('#scenario-list');
+  if (all.length === 0) {
+    host.innerHTML = '<div class="empty">还没有剧本。<button class="btn primary" type="button" data-cmd="import">导入剧本</button></div>';
+    return;
+  }
+  if (rows.length === 0) { host.innerHTML = '<div class="empty">没有匹配的剧本</div>'; return; }
+  host.innerHTML = rows.map((item) =>
+    '<button class="item" type="button" data-open-scenario="' + esc(item.slug) + '" aria-selected="' + (state.scenario?.slug === item.slug) + '">' +
+    '<span class="title">' + esc(item.title) + '</span>' +
+    '<span class="meta">' + (item.source === 'pending' ? (item.ai?.status === 'error' ? '<span class="badge danger">分幕失败</span>' : '<span class="badge">导入中</span>') : '') + '<span class="badge">🎬 ' + item.scenes + ' 节</span><span class="badge">📎 ' + item.references + '</span></span></button>').join('');
+}
+
+async function openScenario(slug) {
+  const data = await api('/api/scenario?slug=' + encodeURIComponent(slug));
+  state.scenario = { slug, ...data };
+  renderScenarioDetail();
+  renderScenarioList();
+  if (parseHash().selection !== slug) history.replaceState(null, '', '#/scenarios/' + encodeURIComponent(slug));
+}
+
+function renderScenarioDetail() {
+  const scenario = state.scenario;
+  const host = $('#scenario-detail');
+  if (scenario.source === 'pending') {
+    const ai = scenario.ai || {};
+    const failed = ai.status === 'error';
+    host.innerHTML =
+      '<div class="pane-head"><h2>' + esc(scenario.title || scenario.slug) + '</h2><div class="row" style="display:flex;gap:8px">' +
+      (failed ? '<button class="btn primary" type="button" data-retry-ai="' + esc(scenario.slug) + '">重新 AI 分幕</button>' : '') +
+      '<button class="btn danger" type="button" data-delete-scenario="' + esc(scenario.slug) + '">删除</button>' +
+      '</div></div>' +
+      '<div class="empty">' + (failed
+        ? 'AI 分幕失败：' + esc(ai.text || '未知错误') + '（详情见 data\\server.log 的 [ai]/[extract] 行）'
+        : '剧本已保存，AI 分幕进行中…完成后会自动刷新。') + '</div>';
+    return;
+  }
+  if (!scenario) return;
+  const ROLE_LABEL = { main: '主线', hub: '枢纽', optional: '可选', ending: '结局' };
+  const ROLE_TONE = { hub: 'accent', ending: 'warn' };
+  const KIND_LABEL = { scene: '剧情', pregen: '预设角色', npc: 'NPC', item: '物品', handout: '展示材料', appendix: '背景' };
+  const linksOf = (index) => (scenario.links || []).filter((link) => Number(link.from_ordinal) === index);
+  const visitedSet = new Set();
+
+  const scenes = scenario.scenes.map((scene, index) => {
+    const links = linksOf(index);
+    const jumps = links.filter((link) => link.to_kind !== 'reference');
+    const refs = links.filter((link) => link.to_kind === 'reference');
+    const targetText = (link) => {
+      const raw = link.to_ordinal;
+      if (raw !== null && raw !== undefined && Number.isInteger(Number(raw))) {
+        return '第 ' + (Number(raw) + 1) + ' 节';
+      }
+      const hint = String(link.to_title || link.to_hint || '').trim();
+      return hint ? hint + '（未解析）' : '（未解析）';
+    };
+    const jumpHtml = jumps.length
+      ? '<div class="branches">↳ ' + jumps.map((link) => esc((link.label ? link.label + ' → ' : '') + targetText(link))).join(' ｜ ') + '</div>'
+      : '';
+    const refHtml = refs.length
+      ? '<div class="branches">📎 可参考：' + refs.map((link) => esc(link.to_ref || (link.label || '未命名参考')) + (link.label && link.to_ref ? '（' + link.label + '）' : '')).join(' ｜ ') + '</div>'
+      : '';
+    return '<div class="scene"><div class="head">' +
+      '<span class="badge">#' + (index + 1) + '</span>' +
+      '<span class="t">' + esc(scene.title) + '</span>' +
+      '<span class="badge ' + (ROLE_TONE[scene.role] || '') + '">' + esc(ROLE_LABEL[scene.role] || '主线') + '</span>' +
+      '<span class="muted small">' + scene.chars + ' 字</span>' +
+      (scene.summary ? '<span class="muted small">· ' + esc(scene.summary) + '</span>' : '') +
+      '</div>' +
+      jumpHtml + refHtml +
+      (scene.body ? '<details><summary>展开正文</summary><div class="body">' + esc(scene.body) + '</div></details>' : '') +
+      '</div>';
+  }).join('');
+
+  const groups = new Map();
+  for (const ref of scenario.references) {
+    const kind = ref.kind || 'appendix';
+    if (!groups.has(kind)) groups.set(kind, []);
+    groups.get(kind).push(ref);
+  }
+  const refs = [...groups.entries()].map(([kind, items]) =>
+    '<h4 style="margin:14px 0 4px;color:var(--muted)">' + esc(KIND_LABEL[kind] || kind) + ' · ' + items.length + '</h4>' +
+    '<div class="list">' + items.map((item) =>
+      '<div class="item" style="cursor:default"><span class="title">' + esc(item.title) + '</span><span class="meta">' + item.chars + ' 字</span></div>').join('') + '</div>').join('');
+
+  host.innerHTML =
+    '<div class="detail-head"><div style="min-width:0"><h2>' + esc(scenario.title) + '</h2>' +
+    '<div class="meta" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+    '<span class="badge accent">🎬 ' + scenario.scenes.length + ' 节</span>' +
+    '<span class="badge">📎 ' + scenario.references.length + ' 参考</span>' +
+    '<span class="badge">🔗 ' + (scenario.links || []).length + ' 条边</span></div></div>' +
+    '<div class="spacer"></div>' +
+    '<button class="btn" type="button" data-ai="' + esc(scenario.slug) + '">AI 重解析</button>' +
+    '<button class="btn danger" type="button" data-delete-scenario="' + esc(scenario.slug) + '">删除</button></div>' +
+    '<h3 style="margin:6px 0 2px">剧情节点</h3>' +
+    (scenes || '<div class="empty">没有剧情节点</div>') +
+    (refs ? '<h3 style="margin:18px 0 2px">参考段</h3>' + refs : '');
+  void visitedSet;
+}
+
+// ── 存档 ──
+async function loadCampaigns(selection = '') {
+  const { campaigns } = await api('/api/campaigns');
+  state.campaigns = campaigns;
+  renderCampaignList();
+  const target = selection || state.campaign?.id || campaigns[0]?.id || '';
+  if (target) await openCampaign(target);
+}
+
+function renderCampaignList() {
+  const filter = ($('#campaign-filter').value || '').trim().toLowerCase();
+  const all = state.campaigns;
+  const rows = filter === '' ? all : all.filter((item) => item.title.toLowerCase().includes(filter));
+  $('#campaign-count').textContent = filter === '' ? all.length + ' 局' : rows.length + ' / ' + all.length;
+  const host = $('#campaign-list');
+  if (all.length === 0) { host.innerHTML = '<div class="empty">还没有存档。在群里开局后会自动出现在这里。</div>'; return; }
+  if (rows.length === 0) { host.innerHTML = '<div class="empty">没有匹配的存档</div>'; return; }
+  host.innerHTML = rows.map((item) =>
+    '<button class="item" type="button" data-open-campaign="' + esc(item.id) + '" aria-selected="' + (state.campaign?.id === item.id) + '">' +
+    '<span class="title">' + esc(item.title) + '</span><span class="meta">' +
+    '<span class="badge ' + (item.status === 'finished' ? 'ok' : 'accent') + '">' + (item.status === 'finished' ? '✓ 已完结' : '▶ 进行中') + '</span>' +
+    '<span>' + (item.sceneIndex + 1) + '/' + item.sceneCount + ' 节</span><span>' + item.characterCount + ' 角色</span></span></button>').join('');
+}
+
+async function openCampaign(id) {
+  const data = await api('/api/campaign?id=' + encodeURIComponent(id));
+  state.campaign = { id, ...data };
+  renderCampaignDetail();
+  renderCampaignList();
+  if (parseHash().selection !== id) history.replaceState(null, '', '#/campaigns/' + encodeURIComponent(id));
+}
+
+function renderCampaignDetail() {
+  const data = state.campaign;
+  const host = $('#campaign-detail');
+  if (!data) return;
+  const stat = (label, value) => '<div class="card kpi-card"><div class="label">' + label + '</div><div class="value" style="font-size:16px">' + value + '</div></div>';
+  host.innerHTML =
+    '<div class="detail-head"><div><h2>' + esc(data.title) + '</h2>' +
+    '<div class="meta" style="display:flex;gap:6px;margin-top:6px"><span class="badge ' + (data.status === 'finished' ? 'ok' : 'accent') + '">' + (data.status === 'finished' ? '✓ 已完结' : '▶ 进行中') + '</span>' +
+    '<span class="badge">第 ' + (data.sceneIndex + 1) + '/' + data.sceneCount + ' 节</span><span class="badge">第 ' + data.round + ' 轮</span></div></div>' +
+    '<div class="spacer"></div><button class="btn danger" type="button" data-delete-campaign="' + esc(data.id) + '">删除</button></div>' +
+    '<div class="grid kpi">' +
+    stat('🗺 进度', (data.sceneIndex + 1) + ' / ' + data.sceneCount) +
+    stat('🧑 角色', data.characters.length ? esc(data.characters.join('、')) : '<span class="muted">—</span>') +
+    stat('🔍 线索', data.clues.length ? esc(data.clues.join('、')) : '<span class="muted">—</span>') +
+    stat('🏁 结局', data.ending ? esc(data.ending) : '<span class="muted">—</span>') +
+    '</div>';
+}
+
+// ── 对话 ──
+async function loadSessions(selection = '') {
+  const { sessions } = await api('/api/sessions');
+  state.sessions = sessions;
+  const host = $('#session-list');
+  if (sessions.length === 0) {
+    host.innerHTML = '<div class="empty">还没有对话记录。群里聊过天后会出现在这里。</div>';
+    $('#session-detail').innerHTML = '<div class="empty">选择左侧会话查看回合与轨迹</div>';
+    return;
+  }
+  host.innerHTML = sessions.map((item) =>
+    '<button class="item" type="button" data-open-session="' + esc(item.sessionId) + '" aria-selected="' + (state.session?.sessionId === item.sessionId) + '">' +
+    '<span class="title">' + esc(item.title || item.sessionId) + '</span><span class="meta">' +
+    '<span class="badge">' + item.turns + ' 回合</span><span>' + esc(String(item.lastAt).replace('T', ' ').slice(5, 16)) + '</span></span></button>').join('');
+  const target = selection || state.session?.sessionId || sessions[0]?.sessionId || '';
+  if (target) await openSession(target);
+}
+
+async function openSession(sessionId) {
+  state.session = { sessionId };
+  renderSessionDetail();
+  const data = await api('/api/session?session=' + encodeURIComponent(sessionId));
+  state.session = { sessionId, turns: data.turns || [] };
+  if (state.sessionView === 'log') {
+    const log = await api('/api/session/log?session=' + encodeURIComponent(sessionId));
+    state.session.log = log;
+  }
+  renderSessionDetail();
+  renderSessionList();
+  if (parseHash().selection !== sessionId) history.replaceState(null, '', '#/sessions/' + encodeURIComponent(sessionId));
+}
+
+function renderSessionList() {
+  $$('#session-list .item').forEach((item) => {
+    item.setAttribute('aria-selected', String(item.dataset.openSession === state.session?.sessionId));
+  });
+}
+
+function renderSessionDetail() {
+  const data = state.session;
+  const host = $('#session-detail');
+  if (!data || !data.turns) { host.innerHTML = '<div class="empty">加载中…</div>'; return; }
+  const turnRows = (data.turns || []).slice().reverse().map((turn) =>
+    '<div class="scene"><div class="head"><span class="badge">玩家</span><span class="muted small">' + esc(String(turn.at).replace('T', ' ').slice(11, 19)) + '</span></div>' +
+    '<div style="white-space:pre-wrap">' + esc(turn.userText) + '</div>' +
+    (turn.toolCalls || []).map((call) => '<div class="branches">🛠 ' + esc(toolSummary(call.name, call.arguments)) + '<br>↳ ' + esc(String(call.result).replace(/\s+/g, ' ').slice(0, 160)) + '</div>').join('') +
+    '<div class="branches">KP · ' + turn.durationMs + ' ms</div><div style="white-space:pre-wrap">' + esc(turn.replyText) + '</div></div>').join('');
+  const logRows = data.log ? (data.log.events || []).slice(-200).map((event) => {
+    const body = event.type === 'user/message' || event.type === 'assistant/message' ? esc(event.data?.text || '')
+      : event.type === 'tool/call' ? '🛠 ' + esc(toolSummary(event.data?.tool, event.data?.arguments))
+        : event.type === 'tool/result' ? '↳ ' + esc(String(event.data?.text || '').replace(/\s+/g, ' ').slice(0, 200))
+          : '';
+    return '<div class="scene"><div class="head"><span class="badge">' + esc(event.type) + '</span><span class="muted small">' + esc(new Date(Number(event.time) || 0).toTimeString().slice(0, 8)) + '</span></div><div style="white-space:pre-wrap">' + body + '</div></div>';
+  }).join('') : '';
+  host.innerHTML =
+    '<div class="detail-head"><div><h2>' + esc(data.sessionId) + '</h2><p class="muted small">' + (data.turns.length) + ' 回合</p></div>' +
+    '<div class="spacer"></div>' +
+    '<div class="row" style="display:flex;gap:6px">' +
+    '<button class="btn ' + (state.sessionView === 'turns' ? 'primary' : '') + '" type="button" data-sess-view="turns">回合</button>' +
+    '<button class="btn ' + (state.sessionView === 'log' ? 'primary' : '') + '" type="button" data-sess-view="log">轨迹</button></div></div>' +
+    (state.sessionView === 'turns' ? (turnRows || '<div class="empty">还没有回合</div>') : (logRows || '<div class="empty">还没有轨迹</div>'));
+}
+
+// ── 通道 ──
+async function loadChannels() {
+  const [{ channels }, proxy] = await Promise.all([api('/api/channels'), api('/api/proxy').catch(() => ({ system: '' }))]);
+  state.channels = channels;
+  state.proxy = proxy.system || '';
+  renderChannels();
+  $('#cnt-channels').textContent = channels.filter((item) => item.enabled).length + '/' + channels.length;
+}
+
+function channelCard(channel) {
+  const isTelegram = channel.name === 'telegram';
+  const label = isTelegram ? 'Telegram' : 'QQ 机器人';
+  const status = channel.running ? '<span class="badge ok">● 运行中</span>'
+    : channel.enabled ? '<span class="badge warn">◐ 已启用但未运行</span>'
+      : channel.configured ? '<span class="badge">○ 已停止</span>' : '<span class="badge danger">✕ 未配置</span>';
+  const settings = channel.settings || {};
+  const form = isTelegram
+    ? '<div class="chan-form">' +
+      '<label class="field">Bot Token<input type="text" id="ch-tg-token" placeholder="' + esc(settings.token || '123456:ABC…') + '" autocomplete="off" /></label>' +
+      '<label class="field">允许的 chat id（逗号分隔，留空=全部）<input type="text" id="ch-tg-allow" value="' + esc((settings.allow || []).join(', ')) + '" /></label>' +
+      '<label class="check"><input type="checkbox" id="ch-tg-mention"' + (settings.requireMention !== false ? ' checked' : '') + ' /> 群里仅响应 @ 我的消息</label>' +
+      '<label class="check"><input type="checkbox" id="ch-tg-sysproxy"' + (settings.proxyMode !== 'manual' && settings.proxyMode !== 'none' ? ' checked' : '') + ' /> 使用系统代理 <span class="muted small" id="ch-tg-sysproxy-hint">' + (state.proxy ? '（' + esc(state.proxy) + '）' : '（未检测到）') + '</span></label>' +
+      '<label class="field">手动代理<input type="text" id="ch-tg-proxy" value="' + esc(settings.proxy || '') + '" placeholder="http://127.0.0.1:7897" /></label>' +
+      '<p class="muted small">代理仅用于 Telegram；当前实际使用：' + esc(channel.effectiveProxy || '直连') + '</p>' +
+      '<div class="row" style="display:flex;gap:8px"><button class="btn primary" type="button" data-save-channel="telegram">保存</button></div>' +
+      '</div>'
+    : '<div class="chan-form">' +
+      '<label class="field">AppID<input type="text" id="ch-qq-appid" value="' + esc(settings.appId || '') + '" /></label>' +
+      '<label class="field">AppSecret<input type="text" id="ch-qq-secret" placeholder="' + esc(settings.appSecret || '••••••') + '" autocomplete="off" /></label>' +
+      '<label class="field">允许的群 / 用户（逗号分隔，留空=全部）<input type="text" id="ch-qq-allow" value="' + esc((settings.allow || []).join(', ')) + '" /></label>' +
+      '<div class="row" style="display:flex;gap:8px"><button class="btn primary" type="button" data-save-channel="qq">保存</button></div>' +
+      '</div>';
+  return '<article class="card chan-card"><div class="chan-head"><h3>' + label + '</h3>' + status +
+    '<div class="spacer"></div><label class="switch" title="启动 / 停止"><input type="checkbox" switch data-channel="' + channel.name + '"' +
+    (channel.enabled ? ' checked' : '') + ' aria-label="启用 ' + label + '" /><span class="track" aria-hidden="true"></span></label></div>' + form + '</article>';
+}
+
+function renderChannels() {
+  $('#channel-grid').innerHTML = state.channels.map(channelCard).join('');
+  if (!('switch' in HTMLInputElement.prototype)) {
+    for (const input of $$('input[switch]')) input.setAttribute('role', 'switch');
+  }
+}
+
+// ── 设置 ──
+
+let providerCardBound = false;
+let providersDirty = false;
+let activeDirty = false;
+
+function normalizeProviderList(list) {
+  return (Array.isArray(list) ? list : []).map((provider) => {
+    const models = (provider.models || []).map((entry) => (typeof entry === 'string' ? { id: entry } : Object.assign({}, entry)));
+    return {
+      name: provider.name || '',
+      displayName: provider.displayName || '',
+      baseURL: provider.baseURL || '',
+      apiKeyEnv: provider.apiKeyEnv || '',
+      models: models,
+    };
+  });
+}
+
+function providerStatus(text, tone) {
+  const host = document.getElementById('providers-state');
+  if (!host) return;
+  host.textContent = text || '';
+  host.dataset.tone = tone || '';
+}
+
+function activeStatus(text, tone) {
+  const host = document.getElementById('active-state');
+  if (!host) return;
+  host.textContent = text || '';
+  host.dataset.tone = tone || '';
+}
+
+function markProvidersDirty() {
+  providersDirty = true;
+  providerStatus('有未保存的更改', 'warn');
+}
+
+function markActiveDirty() {
+  activeDirty = true;
+  activeStatus('有未保存的选择', 'warn');
+}
+
+function confirmProviderDelete(message) {
+  const dialog = document.getElementById('provider-confirm');
+  if (!dialog) return Promise.resolve(false);
+  const text = dialog.querySelector('#provider-confirm-text');
+  if (text) text.textContent = message;
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true });
+  });
+}
+
+function ensureProviderCards() {
+  const host = document.querySelector('#page-settings .settings');
+  if (!host || document.getElementById('provider-form')) return;
+
+  const legacy = document.getElementById('cfg-baseurl');
+  if (legacy) {
+    const legacyCard = legacy.closest('.card');
+    if (legacyCard) legacyCard.hidden = true;
+  }
+
+  const selection = document.createElement('div');
+  selection.className = 'card active-card';
+  selection.innerHTML =
+    '<h3>当前模型</h3>' +
+    '<p class="muted small">先选供应商，再选它下面的模型；切换后压缩窗口与请求预算会跟着变。</p>' +
+    '<form id="active-form">' +
+    '<div class="active-grid">' +
+    '<label class="field"><span>供应商</span><select id="active-provider" name="provider"></select></label>' +
+    '<label class="field"><span>模型</span><select id="active-model" name="model"></select></label>' +
+    '<button class="btn primary" type="submit" id="active-save">应用当前模型</button>' +
+    '<span class="muted small" id="active-state" role="status" aria-live="polite"></span>' +
+    '</div>' +
+    '<p class="muted small" id="active-meta"></p>' +
+    '</form>';
+
+  const providers = document.createElement('div');
+  providers.className = 'card provider-wide';
+  providers.innerHTML =
+    '<h3>供应商配置</h3>' +
+    '<p class="muted small">维护供应商和它们的模型；上下文窗口与最大输出会用于压缩阈值和请求预算。</p>' +
+    '<form id="provider-form" novalidate>' +
+    '<div id="providers-editor"></div>' +
+    '<div class="row" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center">' +
+    '<button class="btn" type="button" id="provider-add">＋ 添加供应商</button>' +
+    '<button class="btn primary" type="submit" id="providers-save">保存供应商配置</button>' +
+    '<button class="btn" type="button" id="providers-reset">放弃更改</button>' +
+    '<button class="btn" type="button" id="providers-test">测试连接</button>' +
+    '<span class="muted small" id="providers-state" role="status" aria-live="polite"></span>' +
+    '</div></form>';
+
+  host.prepend(providers);
+  host.prepend(selection);
+
+  if (!document.getElementById('provider-confirm')) {
+    const dialog = document.createElement('dialog');
+    dialog.id = 'provider-confirm';
+    dialog.setAttribute('aria-labelledby', 'provider-confirm-title');
+    dialog.innerHTML =
+      '<form method="dialog">' +
+      '<h1 id="provider-confirm-title">确认删除</h1>' +
+      '<p id="provider-confirm-text"></p>' +
+      '<menu style="display:flex;gap:8px;justify-content:flex-end;padding:0;margin:16px 0 0">' +
+      '<button class="btn" value="cancel" autofocus>取消</button>' +
+      '<button class="btn" value="confirm">删除</button>' +
+      '</menu></form>';
+    document.body.appendChild(dialog);
+  }
+
+  window.addEventListener('beforeunload', (event) => {
+    if (!providersDirty && !activeDirty) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+
+  if (!providerCardBound) {
+    providerCardBound = true;
+
+    selection.querySelector('#active-provider').addEventListener('change', (event) => {
+      state.active = { provider: event.target.value, model: '' };
+      populateModelOptions(event.target.value);
+      markActiveDirty();
+    });
+    selection.querySelector('#active-model').addEventListener('change', (event) => {
+      state.active = { provider: document.getElementById('active-provider').value, model: event.target.value };
+      updateActiveMeta();
+      markActiveDirty();
+    });
+    selection.querySelector('#active-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const provider = document.getElementById('active-provider').value;
+      const model = document.getElementById('active-model').value;
+      if (!provider || !model) {
+        activeStatus('请选择供应商和模型', 'error');
+        return;
+      }
+      const button = document.getElementById('active-save');
+      if (button) { button.disabled = true; button.textContent = '应用中…'; }
+      try {
+        const result = await api('/api/config', { method: 'POST', body: { active: { provider: provider, model: model } } });
+        activeDirty = false;
+        await loadSettings();
+        activeStatus(result.usable ? '已切换，模型可用' : '已切换，但缺少 Key', result.usable ? 'ok' : 'warn');
+      } catch (error) {
+        activeStatus('切换失败：' + error.message, 'error');
+      } finally {
+        if (button) { button.disabled = false; button.textContent = '应用当前模型'; }
+      }
+    });
+
+    providers.addEventListener('input', (event) => {
+      const input = event.target.closest('[data-pi]');
+      if (!input) return;
+      const pi = Number(input.dataset.pi);
+      const provider = (state.config?.providers || [])[pi];
+      if (!provider) return;
+      if (input.dataset.mi === undefined) {
+        provider[input.dataset.field] = input.value;
+      } else {
+        const model = (provider.models || [])[Number(input.dataset.mi)];
+        if (!model) return;
+        model[input.dataset.field] = input.value;
+        if (input.dataset.field === 'id' && state.active?.provider === provider.name && state.active?.model === model.id) {
+          state.active.model = input.value;
+          markActiveDirty();
+        }
+      }
+      input.removeAttribute('aria-invalid');
+      markProvidersDirty();
+    });
+
+    providers.addEventListener('click', async (event) => {
+      const addModel = event.target.closest('[data-add-model]');
+      if (addModel) {
+        const pi = Number(addModel.dataset.addModel);
+        const provider = (state.config?.providers || [])[pi];
+        if (provider) {
+          provider.models = provider.models || [];
+          provider.models.push({ id: '', contextWindow: 200000, maxOutput: 8192 });
+          renderProvidersEditor();
+          markProvidersDirty();
+          const inputs = providers.querySelectorAll('[data-pi="' + pi + '"][data-field="id"]');
+          if (inputs.length) inputs[inputs.length - 1].focus();
+        }
+        return;
+      }
+      if (event.target.closest('#provider-add')) {
+        state.config.providers = state.config.providers || [];
+        state.config.providers.push({ name: '', displayName: '', baseURL: '', apiKeyEnv: '', models: [] });
+        renderProvidersEditor();
+        markProvidersDirty();
+        const names = providers.querySelectorAll('[data-field="name"]');
+        if (names.length) names[names.length - 1].focus();
+        return;
+      }
+      const removeProvider = event.target.closest('[data-remove-provider]');
+      if (removeProvider) {
+        const pi = Number(removeProvider.dataset.removeProvider);
+        const provider = state.config.providers?.[pi];
+        if (!provider) return;
+        const ok = await confirmProviderDelete('删除供应商「' + (provider.displayName || provider.name || '未命名') + '」及其全部模型？');
+        if (!ok) return;
+        state.config.providers.splice(pi, 1);
+        renderProvidersEditor();
+        markProvidersDirty();
+        return;
+      }
+      const removeModel = event.target.closest('[data-remove-model]');
+      if (removeModel) {
+        const pi = Number(removeModel.dataset.removeModelPi);
+        const mi = Number(removeModel.dataset.removeModel);
+        const provider = state.config.providers?.[pi];
+        const model = provider?.models?.[mi];
+        if (!provider || !model) return;
+        const ok = await confirmProviderDelete('删除模型「' + (model.id || '未命名') + '」？');
+        if (!ok) return;
+        provider.models.splice(mi, 1);
+        renderProvidersEditor();
+        markProvidersDirty();
+        return;
+      }
+      if (event.target.closest('#providers-reset')) {
+        providersDirty = false;
+        activeDirty = false;
+        await loadSettings();
+        providerStatus('已放弃未保存的更改');
+        return;
+      }
+      if (event.target.closest('#providers-test')) {
+        try {
+          const result = await api('/api/config/test', { method: 'POST', body: {} });
+          providerStatus(result.ok ? '连接正常（HTTP ' + result.status + '）' : '连接失败：' + (result.error || '未知错误'), result.ok ? 'ok' : 'error');
+        } catch (error) {
+          providerStatus('测试失败：' + error.message, 'error');
+        }
+      }
+    });
+
+    providers.querySelector('#provider-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const allProviders = state.config?.providers || [];
+      if (!form.reportValidity()) return;
+      const error = validateProviders(allProviders);
+      if (error) {
+        providerStatus(error.message, 'error');
+        error.element?.setAttribute('aria-invalid', 'true');
+        error.element?.focus();
+        return;
+      }
+      const save = document.getElementById('providers-save');
+      if (save) { save.disabled = true; save.textContent = '保存中…'; }
+      try {
+        const payload = {
+          providers: allProviders.map((provider) => ({
+            name: String(provider.name || '').trim(),
+            displayName: String(provider.displayName || provider.name || '').trim(),
+            baseURL: String(provider.baseURL || '').trim(),
+            apiKeyEnv: String(provider.apiKeyEnv || '').trim(),
+            models: (provider.models || []).filter((model) => String(model.id || '').trim() !== '').map((model) => ({
+              id: String(model.id).trim(),
+              contextWindow: Number(model.contextWindow) > 0 ? Number(model.contextWindow) : undefined,
+              maxOutput: Number(model.maxOutput) > 0 ? Number(model.maxOutput) : undefined,
+            })),
+          })),
+        };
+        await api('/api/config', { method: 'POST', body: payload });
+        providersDirty = false;
+        await loadSettings();
+        providerStatus('供应商配置已保存', 'ok');
+      } catch (error) {
+        providerStatus('保存失败：' + error.message, 'error');
+      } finally {
+        if (save) { save.disabled = false; save.textContent = '保存供应商配置'; }
+      }
+    });
+  }
+}
+
+function validateProviders(providers) {
+  if (providers.length === 0) return { message: '至少添加一个供应商', element: document.getElementById('provider-add') };
+  const names = new Set();
+  for (let pi = 0; pi < providers.length; pi += 1) {
+    const provider = providers[pi];
+    const name = String(provider.name || '').trim();
+    const nameInput = document.querySelector('[data-pi="' + pi + '"][data-field="name"]');
+    if (!name) return { message: '供应商名称不能为空', element: nameInput };
+    if (names.has(name)) return { message: '供应商名称重复：' + name, element: nameInput };
+    names.add(name);
+    if (!String(provider.baseURL || '').trim()) {
+      return { message: '供应商「' + name + '」缺少 baseURL', element: document.querySelector('[data-pi="' + pi + '"][data-field="baseURL"]') };
+    }
+    if (!String(provider.apiKeyEnv || '').trim()) {
+      return { message: '供应商「' + name + '」缺少 Key 环境变量名', element: document.querySelector('[data-pi="' + pi + '"][data-field="apiKeyEnv"]') };
+    }
+    const models = provider.models || [];
+    if (models.length === 0) {
+      return { message: '供应商「' + name + '」至少需要一个模型', element: document.querySelector('[data-add-model="' + pi + '"]') };
+    }
+    const ids = new Set();
+    for (let mi = 0; mi < models.length; mi += 1) {
+      const model = models[mi];
+      const id = String(model.id || '').trim();
+      const idInput = document.querySelector('[data-pi="' + pi + '"][data-mi="' + mi + '"][data-field="id"]');
+      if (!id) return { message: '模型 id 不能为空', element: idInput };
+      if (ids.has(id)) return { message: '模型 id 重复：' + id, element: idInput };
+      ids.add(id);
+      const windowValue = model.contextWindow === '' || model.contextWindow === undefined ? null : Number(model.contextWindow);
+      const outputValue = model.maxOutput === '' || model.maxOutput === undefined ? null : Number(model.maxOutput);
+      if (windowValue !== null && (!Number.isFinite(windowValue) || windowValue <= 0)) {
+        return { message: '模型「' + id + '」的上下文窗口必须是正整数', element: document.querySelector('[data-pi="' + pi + '"][data-mi="' + mi + '"][data-field="contextWindow"]') };
+      }
+      if (outputValue !== null && (!Number.isFinite(outputValue) || outputValue <= 0)) {
+        return { message: '模型「' + id + '」的最大输出必须是正整数', element: document.querySelector('[data-pi="' + pi + '"][data-mi="' + mi + '"][data-field="maxOutput"]') };
+      }
+    }
+  }
+  return null;
+}
+
+function renderProvidersEditor() {
+  const host = document.getElementById('providers-editor');
+  if (!host) return;
+  const providers = state.config?.providers || [];
+  if (providers.length === 0) {
+    host.innerHTML = '<div class="empty">还没有供应商。点「＋ 添加供应商」填写名称、地址和 Key 环境变量，再添加模型。</div>';
+    return;
+  }
+  host.innerHTML = providers.map((provider, pi) => {
+    const models = (provider.models || []).map((model, mi) => (
+      '<div class="model-row">' +
+      '<label class="field"><span>模型 id</span><input type="text" required spellcheck="false" autocapitalize="none" data-pi="' + pi + '" data-mi="' + mi + '" data-field="id" value="' + esc(model.id || '') + '" placeholder="google/gemini-4-argon" /></label>' +
+      '<label class="field"><span>上下文窗口</span><input type="number" min="1" inputmode="numeric" data-pi="' + pi + '" data-mi="' + mi + '" data-field="contextWindow" value="' + (model.contextWindow ?? '') + '" placeholder="1000000" /></label>' +
+      '<label class="field"><span>最大输出</span><input type="number" min="1" inputmode="numeric" data-pi="' + pi + '" data-mi="' + mi + '" data-field="maxOutput" value="' + (model.maxOutput ?? '') + '" placeholder="8192" /></label>' +
+      '<button class="btn sm" type="button" data-remove-model="' + mi + '" data-remove-model-pi="' + pi + '">删除</button>' +
+      '</div>'
+    )).join('');
+    const open = state.active?.provider === provider.name || (!state.active?.provider && pi === 0);
+    return '<details class="prov-card"' + (open ? ' open' : '') + '>' +
+      '<summary><span>' + esc(provider.displayName || provider.name || '未命名供应商') + '</span><span class="muted small">' + (provider.models || []).length + ' 个模型</span></summary>' +
+      '<div class="prov-fields">' +
+      '<label class="field"><span>供应商名称</span><input type="text" required spellcheck="false" data-pi="' + pi + '" data-field="name" value="' + esc(provider.name || '') + '" placeholder="newapi" /></label>' +
+      '<label class="field"><span>显示名称</span><input type="text" data-pi="' + pi + '" data-field="displayName" value="' + esc(provider.displayName || '') + '" placeholder="NewAPI" /></label>' +
+      '<label class="field"><span>baseURL</span><input type="url" required spellcheck="false" autocapitalize="none" data-pi="' + pi + '" data-field="baseURL" value="' + esc(provider.baseURL || '') + '" placeholder="https://api.example.com/v1" /></label>' +
+      '<label class="field"><span>Key 环境变量名</span><input type="text" required spellcheck="false" autocapitalize="none" data-pi="' + pi + '" data-field="apiKeyEnv" value="' + esc(provider.apiKeyEnv || '') + '" placeholder="NEWAPI_API_KEY" /></label>' +
+      '</div>' +
+      '<div class="models-head"><span>模型</span><span class="muted small">模型选择在上一张卡片</span></div>' +
+      models +
+      '<div class="row" style="margin-top:8px"><button class="btn sm" type="button" data-add-model="' + pi + '">＋ 添加模型</button><button class="btn sm" type="button" data-remove-provider="' + pi + '">删除供应商</button></div>' +
+      '</details>';
+  }).join('');
+}
+
+function renderActiveSelectors() {
+  const providerSelect = document.getElementById('active-provider');
+  const modelSelect = document.getElementById('active-model');
+  if (!providerSelect || !modelSelect) return;
+  const providers = state.config?.providers || [];
+  if (providers.length === 0) {
+    providerSelect.innerHTML = '<option value="">（还没有供应商）</option>';
+    modelSelect.innerHTML = '<option value="">（先添加供应商）</option>';
+    updateActiveMeta();
+    return;
+  }
+  let active = state.active || {};
+  let provider = providers.find((item) => item.name === active.provider);
+  if (!provider) {
+    provider = providers[0];
+    state.active = { provider: provider.name, model: (provider.models || [])[0]?.id || '' };
+    activeDirty = true;
+    activeStatus('当前模型无效，已选择第一个可用模型，请点「应用当前模型」', 'warn');
+  } else if (!(provider.models || []).some((model) => model.id === active.model)) {
+    state.active = { provider: provider.name, model: (provider.models || [])[0]?.id || '' };
+    activeDirty = true;
+    activeStatus('当前模型不在该供应商下，已改选第一个模型，请点「应用当前模型」', 'warn');
+  }
+  const selectedProvider = state.active.provider;
+  providerSelect.innerHTML = providers.map((item) => (
+    '<option value="' + esc(item.name) + '"' + (item.name === selectedProvider ? ' selected' : '') + '>' + esc(item.displayName || item.name || '未命名') + '</option>'
+  )).join('');
+  populateModelOptions(selectedProvider);
+}
+
+function populateModelOptions(providerName) {
+  const modelSelect = document.getElementById('active-model');
+  if (!modelSelect) return;
+  const provider = (state.config?.providers || []).find((item) => item.name === providerName);
+  const models = provider?.models || [];
+  modelSelect.innerHTML = models.length === 0
+    ? '<option value="">（该供应商还没有模型）</option>'
+    : models.map((model) => (
+      '<option value="' + esc(model.id) + '"' + (state.active?.model === model.id ? ' selected' : '') + '>' + esc(model.id || '未命名模型') + '</option>'
+    )).join('');
+  updateActiveMeta();
+}
+
+function updateActiveMeta() {
+  const meta = document.getElementById('active-meta');
+  if (!meta) return;
+  const provider = (state.config?.providers || []).find((item) => item.name === state.active?.provider);
+  const model = (provider?.models || []).find((item) => item.id === state.active?.model);
+  if (!model) {
+    meta.textContent = '尚未选择模型';
+    return;
+  }
+  meta.textContent = '当前：' + (provider.displayName || provider.name) + ' / ' + model.id +
+    '，窗口 ' + (model.contextWindow || '未配置') + '，最大输出 ' + (model.maxOutput || '未配置');
+}
+
+async function loadSettings() {
+  const config = await api('/api/config');
+  state.config = config;
+  state.config.providers = normalizeProviderList(config.providers);
+  ensureProviderCards();
+  state.active = { provider: config.llm.provider || '', model: config.llm.model || '' };
+  providersDirty = false;
+  activeDirty = false;
+  providerStatus('');
+  activeStatus('');
+  renderActiveSelectors();
+  renderProvidersEditor();
+  $('#cfg-baseurl').value = config.llm.baseUrl || '';
+  $('#cfg-model').value = config.llm.model || '';
+  $('#cfg-apikeyenv').value = config.llm.apiKeyEnv || '';
+  $('#cfg-key-state').textContent = config.llm.hasKey ? '已读取到 Key（' + config.llm.keyHint + '）' : '未读取到 Key';
+  $('#cfg-datadir').textContent = state.overview?.dataDir || '';
+}
+
+// ── 命令面板 ──
+function commands() {
+  const list = [
+    { label: '导入剧本', hint: '打开导入对话框', run: openImport },
+    { label: '概览', hint: '导航', run: () => go('overview') },
+    { label: '剧本', hint: '导航', run: () => go('scenarios') },
+    { label: '存档', hint: '导航', run: () => go('campaigns') },
+    { label: '对话', hint: '导航', run: () => go('sessions') },
+    { label: '通道', hint: '导航', run: () => go('channels') },
+    { label: '设置', hint: '导航', run: () => go('settings') },
+    { label: '刷新当前页', hint: '重新拉取数据', run: () => route() },
+  ];
+  for (const scenario of state.scenarios) list.push({ label: '打开剧本：' + scenario.title, hint: scenario.scenes + ' 节', run: () => go('scenarios', scenario.slug) });
+  for (const campaign of state.campaigns) list.push({ label: '打开存档：' + campaign.title, hint: campaign.status, run: () => go('campaigns', campaign.id) });
+  return list;
+}
+
+let paletteItems = [];
+let paletteIndex = 0;
+
+function openPalette() {
+  const dialog = $('#palette');
+  $('#palette-input').value = '';
+  paletteItems = commands();
+  paletteIndex = 0;
+  renderPalette();
+  if (!dialog.open) dialog.showModal();
+  $('#palette-input').focus();
+}
+
+function renderPalette() {
+  const query = $('#palette-input').value.trim().toLowerCase();
+  paletteItems = commands().filter((item) => query === '' || item.label.toLowerCase().includes(query));
+  paletteIndex = Math.min(paletteIndex, Math.max(0, paletteItems.length - 1));
+  $('#palette-results').innerHTML = paletteItems.length === 0
+    ? '<div class="empty" style="padding:14px">没有匹配的命令</div>'
+    : paletteItems.map((item, index) =>
+      '<button class="cmd' + (index === paletteIndex ? ' is-active' : '') + '" type="button" data-palette-index="' + index + '">' +
+      '<span>' + esc(item.label) + '</span><span class="hint">' + esc(item.hint || '') + '</span></button>').join('');
+}
+
+function runPalette(index) {
+  const item = paletteItems[index];
+  if (!item) return;
+  $('#palette').close();
+  item.run();
+}
+
+// ── 导入 ──
+function openImport() {
+  $('#import-title-input').value = '';
+  $('#import-text').value = '';
+  $('#import-file').value = '';
+  const dialog = $('#import-dialog');
+  if (!dialog.open) dialog.showModal();
+  $('#import-title-input').focus();
+}
+
+async function pollAiJob(jobId, slug) {
+  const startedAt = Date.now();
+  const timer = setInterval(async () => {
+    try {
+      const job = await api('/api/scenario/ai/status?id=' + encodeURIComponent(jobId));
+      const elapsed = Math.round((Date.now() - startedAt) / 1000);
+      if (job.status === 'running') {
+        toast('AI 分幕中…已运行 ' + elapsed + ' 秒（后台继续，关掉提示不影响）', 6000);
+        return;
+      }
+      clearInterval(timer);
+      if (job.status === 'done') {
+        toast((job.text || '分幕完成').slice(0, 300), 10000);
+        await loadScenarios(slug);
+        go('scenarios', slug);
+      } else {
+        toast('AI 分幕失败：' + (job.text || '未知错误'), 10000);
+        await loadScenarios(slug);
+        go('scenarios', slug);
+      }
+    } catch (error) {
+      clearInterval(timer);
+      toast('查询分幕进度失败：' + error.message, 8000);
+    }
+  }, 3000);
+}
+
+async function submitImport(withAi) {
+  const title = $('#import-title-input').value.trim();
+  let markdown = $('#import-text').value.trim();
+  if (markdown === '' && state.pendingFileText) markdown = state.pendingFileText;
+  if (title === '' || markdown === '') { toast('需要标题和正文', 4000); return; }
+  const dialog = $('#import-dialog');
+  try {
+    const result = await api('/api/scenario', { method: 'POST', body: { title, markdown, pending: withAi } });
+    const slug = result.slug || title;
+    dialog.close();
+    toast('已导入：' + title);
+    if (withAi) {
+      const mode = $('#import-whole')?.checked ? 'whole' : 'chunk';
+      const submitted = await api('/api/scenario/ai', { method: 'POST', body: { slug, mode } });
+      toast('AI 分幕已提交，后台运行中（关掉提示不影响任务）…', 6000);
+      if (submitted.jobId) pollAiJob(submitted.jobId, slug);
+    }
+    state.pendingFileText = '';
+    await loadScenarios(slug);
+    go('scenarios', slug);
+  } catch (error) {
+    toast('导入失败：' + error.message, 6000);
+  }
+}
+
+// ── 事件委托 ──
+document.addEventListener('click', async (event) => {
+  const target = event.target.closest('button, a');
+  if (!target) return;
+
+  const openScenarioSlug = target.dataset.openScenario;
+  if (openScenarioSlug) { if (state.scenario?.slug === openScenarioSlug) return; go('scenarios', openScenarioSlug); return; }
+  const openCampaignId = target.dataset.openCampaign;
+  if (openCampaignId) { if (state.campaign?.id === openCampaignId) return; go('campaigns', openCampaignId); return; }
+  const openSessionId = target.dataset.openSession;
+  if (openSessionId) { if (state.session?.sessionId === openSessionId) return; go('sessions', openSessionId); return; }
+
+  if (target.dataset.cmd === 'import') { openImport(); return; }
+  if (target.dataset.cmd === 'refresh') { await route(); return; }
+  if (target.dataset.cmd === 'palette') { openPalette(); return; }
+  if (target.dataset.cmd === 'channels') { go('channels'); return; }
+  if (target.dataset.ai) {
+    const slug = target.dataset.ai;
+    target.disabled = true;
+    toast('AI 分幕中，可能需要几分钟…', 120000);
+    try {
+      const parsed = await api('/api/scenario/ai', { method: 'POST', body: { slug } });
+      toast(parsed.text || '分幕完成');
+      await openScenario(slug);
+      await loadOverview();
+    } catch (error) { toast('分幕失败：' + error.message, 6000); }
+    finally { target.disabled = false; }
+    return;
+  }
+
+  if (target.dataset.retryAi) {
+    const slug = target.dataset.retryAi;
+    try {
+      const submitted = await api('/api/scenario/ai', { method: 'POST', body: { slug } });
+      toast('已重新提交 AI 分幕', 4000);
+      if (submitted.jobId) pollAiJob(submitted.jobId, slug);
+    } catch (error) { toast('提交失败：' + error.message, 5000); }
+    return;
+  }
+  if (target.dataset.deleteScenario) {
+    const slug = target.dataset.deleteScenario;
+    if (!(await confirmDialog({ title: '删除剧本', message: '删除「' + slug + '」？分幕与参考段会一起删除，不可恢复。', confirmLabel: '删除' }))) return;
+    try {
+      await api('/api/scenario?slug=' + encodeURIComponent(slug), { method: 'DELETE' });
+      state.scenario = null;
+      $('#scenario-detail').innerHTML = '<div class="empty">选择左侧剧本查看分幕结构</div>';
+      toast('已删除');
+      await loadScenarios();
+      await loadOverview();
+      history.replaceState(null, '', '#/scenarios');
+    } catch (error) { toast('删除失败：' + error.message, 5000); }
+    return;
+  }
+
+  if (target.dataset.deleteCampaign) {
+    const id = target.dataset.deleteCampaign;
+    if (!(await confirmDialog({ title: '删除存档', message: '删除存档「' + id + '」？不可恢复。', confirmLabel: '删除' }))) return;
+    try {
+      await api('/api/campaign?id=' + encodeURIComponent(id), { method: 'DELETE' });
+      state.campaign = null;
+      $('#campaign-detail').innerHTML = '<div class="empty">选择左侧存档查看详情</div>';
+      toast('已删除');
+      await loadCampaigns();
+      await loadOverview();
+      history.replaceState(null, '', '#/campaigns');
+    } catch (error) { toast('删除失败：' + error.message, 5000); }
+    return;
+  }
+
+  if (target.dataset.saveChannel) {
+    const name = target.dataset.saveChannel;
+    target.disabled = true;
+    try {
+      if (name === 'telegram') {
+        const body = { name, requireMention: $('#ch-tg-mention').checked };
+        const token = $('#ch-tg-token').value.trim();
+        if (token !== '') body.token = token;
+        body.allow = ($('#ch-tg-allow').value || '').split(',').map((item) => item.trim()).filter((item) => item !== '');
+        const useSystem = $('#ch-tg-sysproxy').checked;
+        const manual = $('#ch-tg-proxy').value.trim();
+        body.proxyMode = useSystem ? 'system' : (manual === '' ? 'none' : 'manual');
+        if (manual !== '') body.proxy = manual;
+        await api('/api/channels', { method: 'POST', body });
+      } else {
+        const body = { name };
+        const appId = $('#ch-qq-appid').value.trim();
+        const secret = $('#ch-qq-secret').value.trim();
+        if (appId !== '') body.appId = appId;
+        if (secret !== '') body.appSecret = secret;
+        body.allow = ($('#ch-qq-allow').value || '').split(',').map((item) => item.trim()).filter((item) => item !== '');
+        await api('/api/channels', { method: 'POST', body });
+      }
+      toast('已保存');
+      await loadChannels();
+    } catch (error) { toast('保存失败：' + error.message, 5000); }
+    finally { target.disabled = false; }
+    return;
+  }
+
+  if (target.dataset.sessView) {
+    state.sessionView = target.dataset.sessView;
+    if (state.session?.sessionId) await openSession(state.session.sessionId);
+    return;
+  }
+
+  if (target.dataset.paletteIndex !== undefined) { runPalette(Number(target.dataset.paletteIndex)); return; }
+});
+
+// 通道开关
+document.addEventListener('change', async (event) => {
+  const input = event.target.closest('input[data-channel]');
+  if (!input) return;
+  const name = input.dataset.channel;
+  const enabled = input.checked;
+  input.disabled = true;
+  try {
+    await api('/api/channels/action', { method: 'POST', body: { name, action: enabled ? 'start' : 'stop' } });
+    toast((name === 'telegram' ? 'Telegram' : 'QQ') + (enabled ? ' 已启动' : ' 已停止'));
+    await loadChannels();
+  } catch (error) {
+    input.checked = !enabled;
+    toast('切换失败：' + error.message, 6000);
+  } finally {
+    input.disabled = false;
+  }
+});
+
+// 筛选与文件
+$('#scenario-filter').addEventListener('input', renderScenarioList);
+$('#campaign-filter').addEventListener('input', renderCampaignList);
+$('#import-file').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  state.pendingFileText = await file.text();
+  $('#import-text').value = state.pendingFileText;
+  if ($('#import-title-input').value.trim() === '') $('#import-title-input').value = file.name.replace(/\.(md|txt)$/i, '');
+});
+$('#import-cancel').addEventListener('click', () => $('#import-dialog').close());
+$('#import-title-input').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') { event.preventDefault(); submitImport(false); }
+});
+$('#import-only').addEventListener('click', () => submitImport(false));
+$('#import-ai').addEventListener('click', () => submitImport(true));
+$('#btn-import').addEventListener('click', openImport);
+
+// 设置
+$('#cfg-save').addEventListener('click', async () => {
+  try {
+    const result = await api('/api/config', {
+      method: 'POST',
+      body: { baseUrl: $('#cfg-baseurl').value.trim(), model: $('#cfg-model').value.trim(), apiKeyEnv: $('#cfg-apikeyenv').value.trim() },
+    });
+    $('#cfg-state').textContent = result.usable ? '已保存，连接可用' : '已保存，但还缺少 Key';
+    toast(result.usable ? '已保存，模型可用' : '已保存，但缺少 Key');
+    await loadSettings();
+    await loadOverview();
+  } catch (error) { toast('保存失败：' + error.message, 5000); }
+});
+$('#cfg-test').addEventListener('click', async () => {
+  try {
+    const result = await api('/api/config/test', { method: 'POST', body: {} });
+    $('#cfg-state').textContent = result.ok ? ('连接正常（HTTP ' + result.status + '）') : ('连接失败：' + (result.error || '未知错误'));
+    toast(result.ok ? '连接正常' : (result.error || '连接失败'));
+  } catch (error) { toast('测试失败：' + error.message, 5000); }
+});
+
+// 命令面板交互
+$('#palette-input').addEventListener('input', () => { paletteIndex = 0; renderPalette(); });
+$('#palette-input').addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowDown') { event.preventDefault(); paletteIndex = Math.min(paletteIndex + 1, paletteItems.length - 1); renderPalette(); $('#palette-results .cmd.is-active')?.focus(); }
+  if (event.key === 'ArrowUp') { event.preventDefault(); paletteIndex = Math.max(paletteIndex - 1, 0); renderPalette(); $('#palette-results .cmd.is-active')?.focus(); }
+  if (event.key === 'Enter') { event.preventDefault(); runPalette(paletteIndex); }
+});
+$('#palette-results').addEventListener('keydown', (event) => {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  event.preventDefault();
+  paletteIndex = Math.max(0, Math.min(paletteIndex + (event.key === 'ArrowDown' ? 1 : -1), paletteItems.length - 1));
+  renderPalette();
+  $('#palette-results .cmd.is-active')?.focus();
+});
+
+document.addEventListener('keydown', (event) => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openPalette(); return; }
+  if (event.key === '/' && !typing) { event.preventDefault(); openPalette(); return; }
+});
+
+// 启动
+window.addEventListener('hashchange', route);
+route();
+
+// 自动刷新当前页（对话页）
+setInterval(() => {
+  if (parseHash().page !== 'sessions') return;
+  const detail = $('#session-detail');
+  if (detail && state.session?.turns) loadSessions(state.session.sessionId).catch(() => {});
+}, 10000);
+</script>
+</body>
+</html>
